@@ -1,0 +1,57 @@
+{
+  "name": "Lead - Follow-up processing",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "lead-follow-up", "responseMode": "onReceived"},
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $json;\nconst approved = lead.approved === true;\nreturn [{ json: {\n  approved,\n  action_type: 'send_lead_follow_up',\n  subject: `Following up with ${lead.company || lead.name || 'you'}`,\n  body: `Hello ${lead.name || 'there'},\\n\\nJust following up regarding our conversation. Please let me know if you have any questions.\\n\\nBest regards`,\n  recipient: lead.email\n} }];"
+      },
+      "name": "Prepare follow-up draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [{
+            "leftValue": "={{ $json.approved }}",
+            "rightValue": true,
+            "operator": {"type": "boolean", "operation": "true"}
+          }],
+          "combinator": "and"
+        }
+      },
+      "name": "Require explicit approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}"
+      },
+      "name": "Gmail credentials required",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [920, 240],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {"main": [[{"node": "Prepare follow-up draft", "type": "main", "index": 0}]]},
+    "Prepare follow-up draft": {"main": [[{"node": "Require explicit approval", "type": "main", "index": 0}]]},
+    "Require explicit approval": {"main": [[{"node": "Gmail credentials required", "type": "main", "index": 0}], []]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

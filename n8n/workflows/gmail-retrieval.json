@@ -1,0 +1,49 @@
+{
+  "name": "Gmail - Retrieve unread emails",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{"field": "minutes", "minutesInterval": 15}]
+        }
+      },
+      "name": "Schedule Poll",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 50,
+        "filters": {"readStatus": "unread"}
+      },
+      "name": "Gmail credentials required",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [440, 300],
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_API_URL + '/api/emails' }}",
+        "sendBody": true,
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "X-Integration-Token", "value": "={{ $env.N8N_WEBHOOK_TOKEN }}"}]},
+        "jsonBody": "={\n  \"sender\": {{ JSON.stringify($json.From || 'unknown@example.com') }},\n  \"subject\": {{ JSON.stringify($json.Subject || '(No subject)') }},\n  \"body\": {{ JSON.stringify($json.textPlain || $json.textHtml || '') }},\n  \"external_message_id\": {{ JSON.stringify($json.id || '') }},\n  \"is_unread\": true\n}"
+      },
+      "name": "Send to FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Poll": {"main": [[{"node": "Gmail credentials required", "type": "main", "index": 0}]]},
+    "Gmail credentials required": {"main": [[{"node": "Send to FastAPI", "type": "main", "index": 0}]]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

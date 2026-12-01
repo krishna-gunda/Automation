@@ -1,0 +1,48 @@
+{
+  "name": "Gmail - Send approved reply",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "approved-email-send", "responseMode": "onReceived"},
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict"},
+          "conditions": [{
+            "leftValue": "={{ $json.approved }}",
+            "rightValue": true,
+            "operator": {"type": "boolean", "operation": "true"}
+          }],
+          "combinator": "and"
+        }
+      },
+      "name": "Require explicit approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}"
+      },
+      "name": "Gmail credentials required",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [680, 240],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Approval Webhook": {"main": [[{"node": "Require explicit approval", "type": "main", "index": 0}]]},
+    "Require explicit approval": {"main": [[{"node": "Gmail credentials required", "type": "main", "index": 0}], []]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

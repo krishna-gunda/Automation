@@ -1,0 +1,49 @@
+{
+  "name": "Calendar - Create approved event",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "approved-calendar-event", "responseMode": "onReceived"},
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [{
+            "leftValue": "={{ $json.approved }}",
+            "rightValue": true,
+            "operator": {"type": "boolean", "operation": "true"}
+          }],
+          "combinator": "and"
+        }
+      },
+      "name": "Require explicit approval",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "calendar": "={{ $json.calendarId || 'primary' }}",
+        "start": "={{ $json.start_at }}",
+        "end": "={{ $json.end_at }}",
+        "summary": "={{ $json.title }}"
+      },
+      "name": "Google Calendar credentials required",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [680, 240],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Approval Webhook": {"main": [[{"node": "Require explicit approval", "type": "main", "index": 0}]]},
+    "Require explicit approval": {"main": [[{"node": "Google Calendar credentials required", "type": "main", "index": 0}], []]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Email - Classification and processing",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "email-classification", "responseMode": "onReceived"},
+      "name": "Email Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = `${$json.subject || ''} ${$json.body || ''}`.toLowerCase();\nlet category = 'Normal';\nif (/urgent|asap|immediately|critical/.test(text)) category = 'Urgent';\nelse if (/pricing|invoice|customer|enquiry|question|request/.test(text)) category = 'Important';\nelse if (/unsubscribe|promotion|advertisement|spam/.test(text)) category = 'Spam';\nelse if (/follow up|follow-up|reminder|checking in/.test(text)) category = 'Follow-up';\nreturn [{ json: { ...$json, category } }];"
+      },
+      "name": "Classify email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_API_URL + '/api/emails' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "name": "Store classification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Email Webhook": {"main": [[{"node": "Classify email", "type": "main", "index": 0}]]},
+    "Classify email": {"main": [[{"node": "Store classification", "type": "main", "index": 0}]]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

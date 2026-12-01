@@ -1,0 +1,29 @@
+{
+  "name": "Calendar - Check availability",
+  "nodes": [
+    {
+      "parameters": {"httpMethod": "POST", "path": "calendar-availability", "responseMode": "onReceived"},
+      "name": "Availability Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": "={{ $json.calendarId || 'primary' }}"
+      },
+      "name": "Google Calendar credentials required",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [440, 300],
+      "credentials": {}
+    }
+  ],
+  "connections": {
+    "Availability Webhook": {"main": [[{"node": "Google Calendar credentials required", "type": "main", "index": 0}]]}
+  },
+  "pinData": {},
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
